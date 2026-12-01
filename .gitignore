@@ -1,0 +1,8 @@
+__pycache__/
+*.pyc
+.venv/
+.DS_Store
+docs/study_guide.md
+docs/slides_outline.md
+docs/study_guide.md
+docs/slides_outline.md

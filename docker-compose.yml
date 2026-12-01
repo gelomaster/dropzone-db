@@ -1,0 +1,29 @@
+services:
+  db:
+    image: postgres:16
+    container_name: dropzone-db
+    environment:
+      POSTGRES_USER: dropzone
+      POSTGRES_PASSWORD: dropzone
+      POSTGRES_DB: dropzone
+    ports:
+      - "5432:5432"
+    # 2,000 simultaneous buyers need 2,000+ backend connections
+    command: >
+      postgres
+        -c max_connections=2200
+        -c shared_buffers=512MB
+        -c fsync=on
+        -c synchronous_commit=on
+        -c log_min_messages=info
+    shm_size: 1g
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U dropzone -d dropzone"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
+volumes:
+  pgdata:
