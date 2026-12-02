@@ -1,0 +1,14 @@
+-- Audit trail for one order
+-- index config: none
+-- params: {'user': 21223, 'drop': 1371, 'order': 51751, 't0': '2024-11-02 10:00+00'}
+
+Gather  (cost=1000.00..5240.58 rows=1 width=64) (actual time=3.038..8.650 rows=1 loops=1)
+  Workers Planned: 1
+  Workers Launched: 1
+  Buffers: shared hit=2599
+  ->  Parallel Seq Scan on audit_log  (cost=0.00..4240.48 rows=1 width=64) (actual time=3.480..5.403 rows=0 loops=2)
+        Filter: (((entity)::text = 'order'::text) AND (entity_id = 51751))
+        Rows Removed by Filter: 93016
+        Buffers: shared hit=2599
+Planning Time: 0.045 ms
+Execution Time: 8.663 ms

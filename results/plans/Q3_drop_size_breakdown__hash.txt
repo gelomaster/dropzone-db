@@ -1,0 +1,21 @@
+-- Units sold per size for one drop
+-- index config: hash
+-- params: {'user': 21223, 'drop': 1371, 'order': 51751, 't0': '2024-11-02 10:00+00'}
+
+Sort  (cost=561.77..561.82 rows=23 width=10) (actual time=0.230..0.231 rows=8 loops=1)
+  Sort Key: size_id
+  Sort Method: quicksort  Memory: 25kB
+  Buffers: shared hit=222
+  ->  HashAggregate  (cost=561.01..561.24 rows=23 width=10) (actual time=0.224..0.226 rows=8 loops=1)
+        Group Key: size_id
+        Batches: 1  Memory Usage: 24kB
+        Buffers: shared hit=222
+        ->  Bitmap Heap Scan on order_items  (cost=10.01..559.72 rows=259 width=4) (actual time=0.037..0.174 rows=272 loops=1)
+              Recheck Cond: (drop_id = 1371)
+              Heap Blocks: exact=220
+              Buffers: shared hit=222
+              ->  Bitmap Index Scan on hx_order_items_drop  (cost=0.00..9.94 rows=259 width=0) (actual time=0.015..0.015 rows=272 loops=1)
+                    Index Cond: (drop_id = 1371)
+                    Buffers: shared hit=2
+Planning Time: 0.057 ms
+Execution Time: 0.251 ms

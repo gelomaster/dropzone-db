@@ -1,0 +1,17 @@
+-- Units sold per size for one drop
+-- index config: none
+-- params: {'user': 21223, 'drop': 1371, 'order': 51751, 't0': '2024-11-02 10:00+00'}
+
+GroupAggregate  (cost=2273.56..2275.44 rows=23 width=10) (actual time=3.803..3.830 rows=8 loops=1)
+  Group Key: size_id
+  Buffers: shared hit=765
+  ->  Sort  (cost=2273.56..2274.11 rows=220 width=4) (actual time=3.770..3.782 rows=272 loops=1)
+        Sort Key: size_id
+        Sort Method: quicksort  Memory: 33kB
+        Buffers: shared hit=765
+        ->  Seq Scan on order_items  (cost=0.00..2265.00 rows=220 width=4) (actual time=0.090..3.724 rows=272 loops=1)
+              Filter: (drop_id = 1371)
+              Rows Removed by Filter: 119728
+              Buffers: shared hit=765
+Planning Time: 0.033 ms
+Execution Time: 3.842 ms

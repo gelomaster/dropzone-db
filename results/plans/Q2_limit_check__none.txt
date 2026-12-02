@@ -1,0 +1,12 @@
+-- Per-user purchase-limit check run inside place_order()
+-- index config: none
+-- params: {'user': 21223, 'drop': 1371, 'order': 51751, 't0': '2024-11-02 10:00+00'}
+
+Aggregate  (cost=3027.00..3027.01 rows=1 width=8) (actual time=8.320..8.321 rows=1 loops=1)
+  Buffers: shared hit=927
+  ->  Seq Scan on orders  (cost=0.00..3027.00 rows=1 width=0) (actual time=8.317..8.318 rows=0 loops=1)
+        Filter: (((status)::text = ANY ('{pending,paid}'::text[])) AND (user_id = 21223) AND (drop_id = 1371))
+        Rows Removed by Filter: 120000
+        Buffers: shared hit=927
+Planning Time: 0.057 ms
+Execution Time: 8.334 ms

@@ -1,0 +1,21 @@
+-- Units sold per size for one drop
+-- index config: btree
+-- params: {'user': 21223, 'drop': 1371, 'order': 51751, 't0': '2024-11-02 10:00+00'}
+
+Sort  (cost=518.88..518.93 rows=23 width=10) (actual time=0.191..0.192 rows=8 loops=1)
+  Sort Key: size_id
+  Sort Method: quicksort  Memory: 25kB
+  Buffers: shared hit=223
+  ->  HashAggregate  (cost=518.12..518.35 rows=23 width=10) (actual time=0.187..0.189 rows=8 loops=1)
+        Group Key: size_id
+        Batches: 1  Memory Usage: 24kB
+        Buffers: shared hit=223
+        ->  Bitmap Heap Scan on order_items  (cost=6.11..516.95 rows=235 width=4) (actual time=0.027..0.155 rows=272 loops=1)
+              Recheck Cond: (drop_id = 1371)
+              Heap Blocks: exact=220
+              Buffers: shared hit=223
+              ->  Bitmap Index Scan on idx_order_items_inv  (cost=0.00..6.06 rows=235 width=0) (actual time=0.012..0.012 rows=272 loops=1)
+                    Index Cond: (drop_id = 1371)
+                    Buffers: shared hit=3
+Planning Time: 0.029 ms
+Execution Time: 0.203 ms

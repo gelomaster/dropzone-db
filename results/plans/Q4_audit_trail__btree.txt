@@ -1,0 +1,9 @@
+-- Audit trail for one order
+-- index config: btree
+-- params: {'user': 21223, 'drop': 1371, 'order': 51751, 't0': '2024-11-02 10:00+00'}
+
+Index Scan using idx_audit_entity on audit_log  (cost=0.42..8.44 rows=1 width=64) (actual time=0.004..0.004 rows=1 loops=1)
+  Index Cond: (((entity)::text = 'order'::text) AND (entity_id = 51751))
+  Buffers: shared hit=4
+Planning Time: 0.011 ms
+Execution Time: 0.006 ms

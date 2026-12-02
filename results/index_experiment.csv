@@ -1,0 +1,19 @@
+config,query,description,median_ms,p95_ms,plan
+none,Q1_user_history,Order history for one user (My Orders page),4.071,4.169,Nested Loop / Seq Scan on orders / Index Scan (order_items_pkey) on order_items
+none,Q2_limit_check,Per-user purchase-limit check run inside place_order(),7.664,8.451,Seq Scan on orders
+none,Q3_drop_size_breakdown,Units sold per size for one drop,4.123,5.614,Seq Scan on order_items
+none,Q4_audit_trail,Audit trail for one order,8.737,10.526,Parallel Seq Scan on audit_log
+none,Q5_time_range,Orders placed in a 6-hour window (range scan),6.705,7.052,Nested Loop / Seq Scan on orders / Index Scan (order_items_pkey) on order_items
+none,W1_place_order_tps,"place_order() orders/s, 32 clients",317.0,285.32,
+btree,Q1_user_history,Order history for one user (My Orders page),0.034,0.057,Nested Loop / Bitmap Heap Scan on orders / Bitmap Index Scan on idx_orders_user_drop / Index Scan (order_items_pkey) on order_items
+btree,Q2_limit_check,Per-user purchase-limit check run inside place_order(),0.009,0.017,Index Scan (idx_orders_user_drop) on orders
+btree,Q3_drop_size_breakdown,Units sold per size for one drop,0.174,0.348,Bitmap Heap Scan on order_items / Bitmap Index Scan on idx_order_items_inv
+btree,Q4_audit_trail,Audit trail for one order,0.011,0.014,Index Scan (idx_audit_entity) on audit_log
+btree,Q5_time_range,Orders placed in a 6-hour window (range scan),0.27,0.517,Nested Loop / Bitmap Heap Scan on orders / Bitmap Index Scan on idx_orders_created / Index Scan (order_items_pkey) on order_items
+btree,W1_place_order_tps,"place_order() orders/s, 32 clients",1073.5,93.34,
+hash,Q1_user_history,Order history for one user (My Orders page),0.063,0.095,Nested Loop / Bitmap Heap Scan on orders / Bitmap Index Scan on hx_orders_user / Index Scan (order_items_pkey) on order_items
+hash,Q2_limit_check,Per-user purchase-limit check run inside place_order(),0.03,0.041,Bitmap Heap Scan on orders / Bitmap Index Scan on hx_orders_user
+hash,Q3_drop_size_breakdown,Units sold per size for one drop,0.262,0.529,Bitmap Heap Scan on order_items / Bitmap Index Scan on hx_order_items_drop
+hash,Q4_audit_trail,Audit trail for one order,0.018,0.028,Bitmap Heap Scan on audit_log / Bitmap Index Scan on hx_audit_entity_id
+hash,Q5_time_range,Orders placed in a 6-hour window (range scan),7.174,9.987,Nested Loop / Seq Scan on orders / Index Scan (order_items_pkey) on order_items
+hash,W1_place_order_tps,"place_order() orders/s, 32 clients",1067.9,96.74,

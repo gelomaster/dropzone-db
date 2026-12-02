@@ -1,0 +1,14 @@
+-- Audit trail for one order
+-- index config: hash
+-- params: {'user': 21223, 'drop': 1371, 'order': 51751, 't0': '2024-11-02 10:00+00'}
+
+Bitmap Heap Scan on audit_log  (cost=4.02..11.88 rows=1 width=66) (actual time=0.008..0.008 rows=1 loops=1)
+  Recheck Cond: (entity_id = 51751)
+  Filter: ((entity)::text = 'order'::text)
+  Heap Blocks: exact=1
+  Buffers: shared hit=2
+  ->  Bitmap Index Scan on hx_audit_entity_id  (cost=0.00..4.01 rows=2 width=0) (actual time=0.004..0.004 rows=1 loops=1)
+        Index Cond: (entity_id = 51751)
+        Buffers: shared hit=1
+Planning Time: 0.046 ms
+Execution Time: 0.016 ms

@@ -1,0 +1,21 @@
+-- Order history for one user (My Orders page)
+-- index config: none
+-- params: {'user': 21223, 'drop': 1371, 'order': 51751, 't0': '2024-11-02 10:00+00'}
+
+Sort  (cost=2452.36..2452.37 rows=3 width=28) (actual time=4.081..4.082 rows=2 loops=1)
+  Sort Key: o.created_at DESC
+  Sort Method: quicksort  Memory: 25kB
+  Buffers: shared hit=935
+  ->  Nested Loop  (cost=0.42..2452.34 rows=3 width=28) (actual time=2.428..4.075 rows=2 loops=1)
+        Buffers: shared hit=935
+        ->  Seq Scan on orders o  (cost=0.00..2427.00 rows=3 width=21) (actual time=2.415..4.051 rows=2 loops=1)
+              Filter: (user_id = 21223)
+              Rows Removed by Filter: 119998
+              Buffers: shared hit=927
+        ->  Index Scan using order_items_pkey on order_items oi  (cost=0.42..8.44 rows=1 width=15) (actual time=0.008..0.008 rows=1 loops=2)
+              Index Cond: (order_id = o.order_id)
+              Buffers: shared hit=8
+Planning:
+  Buffers: shared hit=18
+Planning Time: 0.130 ms
+Execution Time: 4.096 ms

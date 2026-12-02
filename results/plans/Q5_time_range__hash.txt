@@ -1,0 +1,19 @@
+-- Orders placed in a 6-hour window (range scan)
+-- index config: hash
+-- params: {'user': 21223, 'drop': 1371, 'order': 51751, 't0': '2024-11-02 10:00+00'}
+
+Aggregate  (cost=3365.88..3365.89 rows=1 width=40) (actual time=6.949..6.950 rows=1 loops=1)
+  Buffers: shared hit=1052
+  ->  Nested Loop  (cost=0.42..3365.75 rows=25 width=5) (actual time=0.422..6.935 rows=23 loops=1)
+        Buffers: shared hit=1052
+        ->  Seq Scan on orders o  (cost=0.00..3154.62 rows=25 width=8) (actual time=0.414..6.836 rows=23 loops=1)
+              Filter: ((created_at >= '2024-11-02 10:00:00+00'::timestamp with time zone) AND (created_at < ('2024-11-02 10:00:00+00'::timestamp with time zone + '06:00:00'::interval)))
+              Rows Removed by Filter: 125384
+              Buffers: shared hit=960
+        ->  Index Scan using order_items_pkey on order_items oi  (cost=0.42..8.44 rows=1 width=13) (actual time=0.003..0.003 rows=1 loops=23)
+              Index Cond: (order_id = o.order_id)
+              Buffers: shared hit=92
+Planning:
+  Buffers: shared hit=18
+Planning Time: 0.147 ms
+Execution Time: 6.967 ms

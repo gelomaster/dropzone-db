@@ -1,0 +1,12 @@
+-- Per-user purchase-limit check run inside place_order()
+-- index config: btree
+-- params: {'user': 21223, 'drop': 1371, 'order': 51751, 't0': '2024-11-02 10:00+00'}
+
+Aggregate  (cost=8.44..8.45 rows=1 width=8) (actual time=0.003..0.004 rows=1 loops=1)
+  Buffers: shared hit=3
+  ->  Index Scan using idx_orders_user_drop on orders  (cost=0.42..8.44 rows=1 width=0) (actual time=0.003..0.003 rows=0 loops=1)
+        Index Cond: ((user_id = 21223) AND (drop_id = 1371))
+        Filter: ((status)::text = ANY ('{pending,paid}'::text[]))
+        Buffers: shared hit=3
+Planning Time: 0.026 ms
+Execution Time: 0.008 ms
