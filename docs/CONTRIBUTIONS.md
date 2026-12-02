@@ -13,7 +13,8 @@ _Team: Angelo Abellan, Noah Park_
 | Indexing / EXPLAIN ANALYZE experiment | | `dropzone/index_bench.py` and query plans |
 | Charts and performance analysis | | `dropzone/charts.py` and all charts |
 | Technical report | README, main report, study guide | Report build (`scripts/build_report.sh`), ER figure |
-| Presentation and live demo | Shared | Shared; Streamlit dashboard (`dashboard` branch) |
+| Streamlit dashboard | | `dropzone/dashboard.py`, `requirements-dashboard.txt`, and `docs/dashboard.md`; implemented live-drop monitoring, results charts, filters, CSV downloads, and tested the dashboard with Docker PostgreSQL |
+| Presentation and live demo | Shared | Shared |
 
 **Angelo Abellan:** I designed and built the core database and the main concurrency experiment. This covers the normalized PostgreSQL schema with its keys and constraints, the views, the place_order and restock stored procedures, and the indexes and demo queries. I also wrote the synthetic data generator and the database connection layer, and implemented the five concurrency control strategies (no transaction, isolation levels, SELECT … FOR UPDATE, optimistic locking with a version column, and an atomic conditional update). I built the load tester that simulates hundreds to thousands of buyers hitting a drop at once, ran the drop and throughput experiments, and wrote the README, the main report and the study guide. I used AI assistance for code generation and drafting, as allowed in this course, and reviewed and tested all of it myself.
 
