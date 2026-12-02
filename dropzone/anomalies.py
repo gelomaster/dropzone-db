@@ -66,7 +66,6 @@ def restore(drop_id):
     reset(drop_id, 0)
 
 
-# ---------------------------------------------------------------------------
 def dirty_read(level, drop_id, sizes):
     s = sizes[0]
     t1, t2 = session(level), session(level)

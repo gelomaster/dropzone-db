@@ -30,7 +30,6 @@ def _think():
 
 
 def _backoff(attempt):
-    # jittered exponential backoff, capped at 20 ms
     time.sleep(random.uniform(0, min(0.020, 0.0005 * (2 ** attempt))))
 
 
@@ -63,9 +62,6 @@ def _bump(stats, key, n=1):
     stats[key] = stats.get(key, 0) + n
 
 
-# ---------------------------------------------------------------------------
-# 1. NAIVE: autocommit, read-then-write, no transaction at all
-# ---------------------------------------------------------------------------
 def naive(conn, user_id, drop_id, size_id, stats):
     conn.autocommit = True
     cur = conn.cursor()
@@ -81,10 +77,6 @@ def naive(conn, user_id, drop_id, size_id, stats):
     return "ok"
 
 
-# ---------------------------------------------------------------------------
-# 2-4. Same read-modify-write logic, wrapped in a transaction at a given
-#      isolation level, retried on serialization failure / deadlock.
-# ---------------------------------------------------------------------------
 def _rmw_in_txn(level):
     def buy(conn, user_id, drop_id, size_id, stats):
         conn.autocommit = False
@@ -122,9 +114,6 @@ repeatable_read = _rmw_in_txn("repeatable_read")
 serializable = _rmw_in_txn("serializable")
 
 
-# ---------------------------------------------------------------------------
-# 5. PESSIMISTIC: SELECT ... FOR UPDATE (row lock held until commit)
-# ---------------------------------------------------------------------------
 def pessimistic(conn, user_id, drop_id, size_id, stats):
     conn.autocommit = False
     conn.set_session(isolation_level=ISOLATION["read_committed"])
@@ -148,9 +137,6 @@ def pessimistic(conn, user_id, drop_id, size_id, stats):
         return "gave_up"
 
 
-# ---------------------------------------------------------------------------
-# 6. OPTIMISTIC: version column, compare-and-swap, retry on conflict
-# ---------------------------------------------------------------------------
 def optimistic(conn, user_id, drop_id, size_id, stats):
     conn.autocommit = False
     conn.set_session(isolation_level=ISOLATION["read_committed"])
@@ -179,9 +165,6 @@ def optimistic(conn, user_id, drop_id, size_id, stats):
     return "gave_up"
 
 
-# ---------------------------------------------------------------------------
-# 7. ATOMIC CONDITIONAL UPDATE: UPDATE ... WHERE stock > 0 RETURNING
-# ---------------------------------------------------------------------------
 def atomic(conn, user_id, drop_id, size_id, stats):
     conn.autocommit = False
     conn.set_session(isolation_level=ISOLATION["read_committed"])
@@ -199,9 +182,6 @@ def atomic(conn, user_id, drop_id, size_id, stats):
     return "ok"
 
 
-# ---------------------------------------------------------------------------
-# 8. STORED PROCEDURE: place_order() does #7 server-side in ONE round trip
-# ---------------------------------------------------------------------------
 def procedure(conn, user_id, drop_id, size_id, stats):
     conn.autocommit = True
     cur = conn.cursor()
@@ -234,10 +214,6 @@ LABELS = {
 }
 
 
-# ---------------------------------------------------------------------------
-# Multi-item carts (deadlock experiment): lock two sizes, either in random
-# order (deadlock-prone) or in a global canonical order (deadlock-free).
-# ---------------------------------------------------------------------------
 def cart(ordered):
     def buy(conn, user_id, drop_id, size_ids, stats):
         conn.autocommit = False

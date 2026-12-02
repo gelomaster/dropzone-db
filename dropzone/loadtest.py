@@ -3,7 +3,6 @@
 DropZone load tester.
 
 Experiments
------------
 drop        N simultaneous buyers (each a distinct user) hit a drop with S units
             of one size, all released at the same instant by a barrier.
             Measures oversold units, lost updates, aborts, time-to-sell-out
@@ -17,7 +16,6 @@ deadlock    C clients buy 2-size carts for T seconds, locking the two
             inventory rows in random vs. canonical order.
 
 Examples
---------
     python -m dropzone.loadtest drop --strategies naive atomic --buyers 500 --stock 50
     python -m dropzone.loadtest drop --all --buyers 100 250 500 1000 2000 --trials 3
     python -m dropzone.loadtest throughput --all --clients 8 16 32 64 128 --seconds 5
@@ -39,9 +37,6 @@ BENCH_SKU = "DZ-BENCH"
 CART_SKU = "DZ-BENCH-CART"
 
 
-# ---------------------------------------------------------------------------
-# setup helpers
-# ---------------------------------------------------------------------------
 def ensure_bench_drop(sku, n_sizes):
     """Create (once) a product + live drop used only for experiments."""
     conn = connect(autocommit=True)
@@ -61,7 +56,6 @@ def ensure_bench_drop(sku, n_sizes):
             (pid,),
         )
         drop_id = cur.fetchone()[0]
-        # sizes 10.0, 10.5, 11.0, ...  (size_id 13 = US 10.0)
         for sid in range(13, 13 + n_sizes):
             cur.execute("INSERT INTO inventory (drop_id, size_id, initial_stock, stock) VALUES (%s,%s,0,0)",
                         (drop_id, sid))
@@ -92,8 +86,6 @@ def reset(drop_id, stock):
     conn = connect(autocommit=True)
     cur = conn.cursor()
     cur.execute("CALL reset_drop(%s, %s)", (drop_id, stock))
-    # clear dead row versions left by the previous run so every run starts
-    # from the same physical state (a long HOT chain on the hot row slows reads)
     cur.execute("VACUUM inventory, orders, order_items, payments")
     conn.close()
 
@@ -148,9 +140,6 @@ def append_csv(path, rows):
         w.writerows(rows)
 
 
-# ---------------------------------------------------------------------------
-# Experiment 1: the drop
-# ---------------------------------------------------------------------------
 def run_drop(strategy, buyers, stock, conns, drop_id, size_id, verbose=True):
     fn = S.STRATEGIES[strategy]
     reset(drop_id, stock)
@@ -244,9 +233,6 @@ def cmd_drop(args):
     print(f"\nresults appended to {out}")
 
 
-# ---------------------------------------------------------------------------
-# Experiment 2/3: sustained throughput (single hot row, or 2-item carts)
-# ---------------------------------------------------------------------------
 def run_sustained(name, fn, clients, seconds, drop_id, size_arg, stock, conns):
     reset(drop_id, stock)
     stop = threading.Event()

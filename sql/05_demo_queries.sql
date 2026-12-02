@@ -1,7 +1,5 @@
--- =====================================================================
 -- 05_demo_queries.sql  --  things to run by hand in psql during the demo
 --   docker exec -it dropzone-db psql -U dropzone
--- =====================================================================
 SET search_path TO dropzone, public;
 
 -- ---------- row counts ----------
@@ -34,9 +32,7 @@ CALL restock(45, 13::smallint, 10);
 UPDATE inventory SET stock = -1 WHERE drop_id = 1 AND size_id = (SELECT MIN(size_id) FROM inventory WHERE drop_id = 1);
 -- ERROR:  new row for relation "inventory" violates check constraint "inventory_stock_check"
 
--- =====================================================================
 -- TWO-SESSION DEMOS: open two psql windows (A and B), run line by line
--- =====================================================================
 
 -- ---- Lost update under READ COMMITTED ----
 -- A: BEGIN; SELECT stock FROM inventory WHERE drop_id=45 AND size_id=13;      -- say 10

@@ -1,6 +1,4 @@
--- =====================================================================
 -- 02_views.sql  --  reporting and integrity views
--- =====================================================================
 SET search_path TO dropzone, public;
 
 -- Live status of every drop: units released / sold / remaining.

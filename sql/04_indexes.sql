@@ -1,10 +1,8 @@
--- =====================================================================
 -- 04_indexes.sql  --  secondary indexes
 -- PostgreSQL creates B+-tree indexes automatically only for PRIMARY KEY
 -- and UNIQUE constraints, NOT for foreign keys. These cover the hot
 -- lookup paths. The indexing experiment (dropzone/index_bench.py) drops
 -- and re-creates them to measure their effect with EXPLAIN ANALYZE.
--- =====================================================================
 SET search_path TO dropzone, public;
 
 -- "My orders" page and the per-user purchase-limit check in place_order

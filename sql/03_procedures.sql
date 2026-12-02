@@ -1,9 +1,6 @@
--- =====================================================================
 -- 03_procedures.sql  --  stored functions / procedures
--- =====================================================================
 SET search_path TO dropzone, public;
 
--- ---------------------------------------------------------------------
 -- place_order: the production-safe purchase path.
 --
 -- Runs as ONE transaction (the caller's), so the stock decrement, order,
@@ -22,7 +19,6 @@ SET search_path TO dropzone, public;
 --
 -- Returns (result, order_id):
 --   ('ok', id) | ('sold_out', NULL) | ('limit_reached', NULL) | ('duplicate', id)
--- ---------------------------------------------------------------------
 CREATE OR REPLACE FUNCTION place_order(
     p_user_id          INT,
     p_drop_id          INT,
@@ -91,9 +87,7 @@ BEGIN
 END;
 $$;
 
--- ---------------------------------------------------------------------
 -- restock: add units to a (drop, size). Procedure => may be CALLed.
--- ---------------------------------------------------------------------
 CREATE OR REPLACE PROCEDURE restock(p_drop_id INT, p_size_id SMALLINT, p_qty INT)
 LANGUAGE plpgsql AS $$
 BEGIN
@@ -118,9 +112,7 @@ BEGIN
 END;
 $$;
 
--- ---------------------------------------------------------------------
 -- cancel_order: refund and put the units back on the shelf.
--- ---------------------------------------------------------------------
 CREATE OR REPLACE PROCEDURE cancel_order(p_order_id BIGINT)
 LANGUAGE plpgsql AS $$
 DECLARE
@@ -146,9 +138,7 @@ BEGIN
 END;
 $$;
 
--- ---------------------------------------------------------------------
 -- reset_drop: helper used by the experiments to re-arm a drop.
--- ---------------------------------------------------------------------
 CREATE OR REPLACE PROCEDURE reset_drop(p_drop_id INT, p_stock INT)
 LANGUAGE plpgsql AS $$
 BEGIN

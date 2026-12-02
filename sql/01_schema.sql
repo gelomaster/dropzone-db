@@ -1,16 +1,12 @@
--- =====================================================================
 -- DropZone: Concurrency Control in a Limited-Release Sneaker Marketplace
 -- 01_schema.sql  --  tables, keys, constraints (3NF)
 -- PostgreSQL 14+
--- =====================================================================
 
 DROP SCHEMA IF EXISTS dropzone CASCADE;
 CREATE SCHEMA dropzone;
 SET search_path TO dropzone, public;
 
--- ---------------------------------------------------------------------
 -- Reference data
--- ---------------------------------------------------------------------
 CREATE TABLE brands (
     brand_id     SERIAL       PRIMARY KEY,
     name         VARCHAR(80)  NOT NULL UNIQUE,
@@ -40,9 +36,7 @@ CREATE TABLE users (
     is_verified BOOLEAN       NOT NULL DEFAULT false
 );
 
--- ---------------------------------------------------------------------
 -- Drops and inventory
--- ---------------------------------------------------------------------
 CREATE TABLE drops (
     drop_id       SERIAL        PRIMARY KEY,
     product_id    INT           NOT NULL REFERENCES products(product_id),
@@ -69,9 +63,7 @@ CREATE TABLE inventory (
     CHECK (stock <= initial_stock)
 );
 
--- ---------------------------------------------------------------------
 -- Orders, line items, payments
--- ---------------------------------------------------------------------
 CREATE TABLE orders (
     order_id    BIGSERIAL     PRIMARY KEY,
     user_id     INT           NOT NULL REFERENCES users(user_id),
@@ -104,9 +96,7 @@ CREATE TABLE payments (
     created_at       TIMESTAMPTZ   NOT NULL DEFAULT clock_timestamp()
 );
 
--- ---------------------------------------------------------------------
 -- Audit log (append-only)
--- ---------------------------------------------------------------------
 CREATE TABLE audit_log (
     log_id      BIGSERIAL    PRIMARY KEY,
     event_type  VARCHAR(30)  NOT NULL,

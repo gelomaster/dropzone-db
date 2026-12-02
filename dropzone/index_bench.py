@@ -125,7 +125,6 @@ def main():
     cur = conn.cursor()
     cur.execute("SELECT max(user_id) FROM users"); max_user = cur.fetchone()[0]
     cur.execute("SELECT max(order_id) FROM orders"); max_order = cur.fetchone()[0]
-    # popular drops so Q3 returns realistic row counts
     cur.execute("SELECT drop_id FROM orders GROUP BY drop_id ORDER BY count(*) DESC LIMIT 200")
     drops = [r[0] for r in cur.fetchall()]
     params = [dict(user=rnd.randint(1, max_user), drop=rnd.choice(drops),

@@ -85,11 +85,9 @@ def main():
 
     base = datetime(2024, 1, 1, tzinfo=timezone.utc)
 
-    # ---- brands, sizes
     copy_rows(cur, "brands", ["name", "country"], BRANDS)
     copy_rows(cur, "sizes", ["us_size"], [(s,) for s in SIZES])
 
-    # ---- products
     products = []
     for pid in range(1, args.products + 1):
         brand = rnd.randint(1, len(BRANDS))
@@ -102,7 +100,6 @@ def main():
               ["brand_id", "sku", "name", "colorway", "retail_price", "release_date"], products)
     print(f"products: {len(products):,}")
 
-    # ---- users
     users = []
     for uid in range(1, args.users + 1):
         created = base + timedelta(seconds=rnd.randint(0, 900 * 86400))
@@ -111,9 +108,8 @@ def main():
     copy_rows(cur, "users", ["username", "email", "created_at", "is_verified"], users)
     print(f"users: {len(users):,}")
 
-    # ---- drops + inventory skeleton
-    drops = []         # (product_id, price, starts, ends, max_per_user, status)
-    drop_sizes = {}    # drop_id -> list of size_id
+    drops = []
+    drop_sizes = {}
     drop_meta = {}
     for did in range(1, args.drops + 1):
         pid = rnd.randint(1, args.products)
@@ -130,12 +126,10 @@ def main():
               ["product_id", "drop_price", "starts_at", "ends_at", "max_per_user", "status"], drops)
     print(f"drops: {len(drops):,}")
 
-    # ---- orders (one line item each), payments, audit
-    sold = {}               # (drop, size) -> paid units
-    bought = {}             # (user, drop) -> units
+    sold = {}
+    bought = {}
     orders, items, pays, audits = [], [], [], []
     oid = 0
-    # popular drops get most of the traffic (Zipf-like)
     weights = [1.0 / (i + 1) ** 0.6 for i in range(args.drops)]
     drop_ids = list(range(1, args.drops + 1))
     rnd.shuffle(drop_ids)
@@ -162,7 +156,6 @@ def main():
         if status == "paid":
             sold[(did, sid)] = sold.get((did, sid), 0) + 1
             bought[(uid, did)] = bought.get((uid, did), 0) + 1
-    # extra audit noise: logins / restocks
     for _ in range(args.orders // 2):
         ts = base + timedelta(seconds=rnd.randint(0, 900 * 86400))
         audits.append(("user_login", "user", rnd.randint(1, args.users), "\\N", ts.isoformat()))
@@ -179,7 +172,6 @@ def main():
     copy_rows(cur, "orders", ["user_id", "drop_id", "status", "created_at"], orders)
     copy_rows(cur, "order_items", ["order_id", "drop_id", "size_id", "quantity", "unit_price"], items)
     copy_rows(cur, "payments", ["order_id", "amount", "status", "idempotency_key", "created_at"], pays)
-    # audit rows: details column uses \N for NULL already
     buf = io.StringIO()
     for a in audits:
         buf.write("\t".join(str(v) for v in a) + "\n")
@@ -189,7 +181,6 @@ def main():
           f"payments: {len(pays):,}  audit_log: {len(audits):,}")
     conn.commit()
 
-    # indexes after bulk load (faster), then statistics
     run_sql_file(conn, SQL_DIR / "04_indexes.sql")
     conn.autocommit = True
     cur = conn.cursor()
