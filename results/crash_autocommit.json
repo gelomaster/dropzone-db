@@ -1,0 +1,26 @@
+{
+  "timestamp": "2026-12-01T03:12:14",
+  "mode": "autocommit",
+  "buyers": 64,
+  "kill_after_s": 2.0,
+  "fsync": "on",
+  "synchronous_commit": "on",
+  "acknowledged_orders": 1828,
+  "orders_after_recovery": 1837,
+  "acknowledged_but_missing": 0,
+  "committed_but_unacknowledged": 9,
+  "incomplete_orders": 6,
+  "stock_decrements": 1839,
+  "units_ordered": 1834,
+  "ghost_decrements": 5,
+  "recovery_seconds": 10.51,
+  "wal_lsn_before": "0/5ABFE000",
+  "wal_lsn_after": "0/5B03ED00",
+  "recovery_log": [
+    "2026-12-01 03:12:14.068 UTC [16522] LOG:  database system was not properly shut down; automatic recovery in progress",
+    "2026-12-01 03:12:14.069 UTC [16522] LOG:  redo starts at 0/5A78CC20",
+    "2026-12-01 03:12:14.108 UTC [16522] LOG:  redo done at 0/5B03EC60 system usage: CPU: user: 0.01 s, system: 0.00 s, elapsed: 0.03 s",
+    "2026-12-01 03:12:14.110 UTC [16520] LOG:  checkpoint starting: end-of-recovery immediate wait",
+    "2026-12-01 03:12:14.140 UTC [16520] LOG:  checkpoint complete: wrote 1098 buffers (1.7%); 0 WAL file(s) added, 1 removed, 0 recycled; write=0.009 s, sync=0.011 s, total=0.030 s; sync files=32, longest=0.007 s, average=0.001 s; distance=8904 kB, estimate=8904 kB; lsn=0/5B03EC88, redo lsn=0/5B03EC88"
+  ]
+}
