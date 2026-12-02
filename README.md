@@ -135,8 +135,8 @@ Every strategy performs the same business operation: check stock, decrement it, 
 
 | Member | Responsibilities |
 |---|---|
-| _[Member 1 name]_ | _e.g. schema design, ER diagram, normalization, stored procedures, data generator, indexing experiment_ |
-| _[Member 2 name]_ | _e.g. load tester, isolation/deadlock experiments, crash-recovery test, charts, report_ |
+| Angelo Abellan | Schema design and normalization, constraints, views, stored procedures, indexes and demo queries, data generator, DB connection layer, concurrency strategies, load tester, drop and throughput experiments, README, report, study guide |
+| Noah Park | Bot-war live demo, isolation-anomaly and deadlock experiments, crash-recovery test, indexing / EXPLAIN ANALYZE benchmark, charts, ER diagram figure, report build, Streamlit dashboard |
 
 See [`docs/CONTRIBUTIONS.md`](docs/CONTRIBUTIONS.md).
 
