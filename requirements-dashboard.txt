@@ -1,0 +1,4 @@
+-r requirements.txt
+streamlit>=1.49,<2
+altair>=5,<7
+pandas>=2,<4
