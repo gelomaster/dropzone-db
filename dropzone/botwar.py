@@ -100,6 +100,8 @@ def main():
     ap.add_argument("--think-ms", type=float, default=2.0,
                     help="app work between reading and writing stock (makes the race visible on screen)")
     ap.add_argument("--versus", action="store_true", help="run naive then atomic")
+    ap.add_argument("--keep-results", action="store_true",
+                    help="leave the last round's orders and inventory visible in the dashboard")
     a = ap.parse_args()
     if a.versus:
         battle("naive", a.bots, a.stock, a.think_ms)
@@ -107,8 +109,9 @@ def main():
         battle("atomic", a.bots, a.stock, a.think_ms)
     else:
         battle(a.strategy, a.bots, a.stock, a.think_ms)
-    drop_id, _ = ensure_bench_drop(BENCH_SKU, 1)
-    reset(drop_id, 0)
+    if not a.keep_results:
+        drop_id, _ = ensure_bench_drop(BENCH_SKU, 1)
+        reset(drop_id, 0)
 
 
 if __name__ == "__main__":
