@@ -15,4 +15,5 @@ python -m dropzone.index_bench
 python -m dropzone.crash_test --mode autocommit
 python -m dropzone.crash_test --mode txn
 python -m dropzone.charts
+python -m dropzone.stats_tests
 echo "done. see results/ and results/charts/"

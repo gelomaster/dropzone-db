@@ -48,12 +48,13 @@ dropzone/
   index_bench.py         EXPLAIN ANALYZE: no index vs B+-tree vs hash
   botwar.py              live terminal demo for the presentation
   charts.py              CSV -> PNG charts
+  stats_tests.py         statistical tests on the results CSVs (report Appendix A)
+  dashboard.py           Streamlit dashboard: live drop monitor + results explorer
 results/                 raw CSVs, query plans, charts (what the report cites)
 docs/
-  report.md / .docx / .pdf   technical report draft (rebuild: scripts/build_report.sh)
-  slides_outline.md      12–15 minute presentation outline
-  study_guide.md         concepts + likely Q&A for both presenters
-  CONTRIBUTIONS.md       contribution statement (fill in)
+  report.md / .docx / .pdf   technical report (rebuild: scripts/build_report.sh)
+  dashboard.md           how to run the Streamlit dashboard
+  CONTRIBUTIONS.md       contribution statement
   img/er_diagram.png     ER diagram
 scripts/
   run_all.sh             reproduce every experiment + chart
@@ -110,6 +111,13 @@ python -m dropzone.crash_test --mode txn
 
 # 8. Charts
 python -m dropzone.charts
+
+# 9. Statistical tests (writes results/stats_tests.md and results/stats_tests.csv)
+python -m dropzone.stats_tests
+
+# 10. Optional: interactive dashboard (see docs/dashboard.md)
+pip install -r requirements-dashboard.txt
+python -m streamlit run dropzone/dashboard.py
 ```
 
 Or run everything with `bash scripts/run_all.sh`. It takes about 15 minutes.
@@ -135,7 +143,7 @@ Every strategy performs the same business operation: check stock, decrement it, 
 
 | Member | Responsibilities |
 |---|---|
-| Angelo Abellan | Schema design and normalization, constraints, views, stored procedures, indexes and demo queries, data generator, DB connection layer, concurrency strategies, load tester, drop and throughput experiments, README, report, study guide |
+| Angelo Abellan | Schema design and normalization, constraints, views, stored procedures, indexes and demo queries, data generator, DB connection layer, concurrency strategies, load tester, drop and throughput experiments, statistical tests, README, report (incl. stats and ethics appendices) |
 | Noah Park | Bot-war live demo, isolation-anomaly and deadlock experiments, crash-recovery test, indexing / EXPLAIN ANALYZE benchmark, charts, ER diagram figure, report build, Streamlit dashboard |
 
 See [`docs/CONTRIBUTIONS.md`](docs/CONTRIBUTIONS.md).
