@@ -398,7 +398,7 @@ Full plans for every query and configuration are in `results/plans/` (e.g. `Q2_l
 
 **Threats to validity.** The client and server shared one 4-core machine, so at 2,000 buyers there were about 2,000 PostgreSQL backends competing for 4 cores, and absolute times at that scale are inflated and noisy (trial-to-trial spread up to about 3×). We report medians and draw conclusions only from relative orderings, which held in every trial. Formal significance tests for every hypothesis are in Appendix A, and the ethical issues and limits of this study are discussed in Appendix B. With no network between client and server, lock hold times were shorter than in a real deployment. Real network latency would *widen* the race window and make the naive strategies oversell even more readily, while also helping the stored procedure, which saves round trips.
 
-# 9. Lessons Learned
+# 9. Conclusions and Lessons Learned
 
 1. **Put the check inside the write.** The bug wasn't the isolation level. It was splitting "is there stock?" and "take one" into two statements with application logic in between. `UPDATE … WHERE stock > 0` is correct even at Read Committed.
 2. **Constraints check states, not histories.** `CHECK (stock >= 0)` can't catch a lost update, because each individual state is valid.
