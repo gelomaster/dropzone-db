@@ -1,0 +1,44 @@
+experiment,test,comparison,statistic,p_value,significant,effect_size_name,effect_size,note
+drop,Fisher exact,runs with oversell > 0: read-then-write vs other 6,,5.891176273428376e-29,True,difference in proportions,1.0,
+drop,Clopper-Pearson 95% CI,oversell rate of the 6 correct strategies,,,False,upper bound,0.0402,0/90 runs oversold
+drop,Spearman correlation,oversold vs buyers (naive + read committed),1.0,0.0,True,rho,1.0,
+drop,OLS regression,oversold = a + b * buyers (naive + read committed),1.0,2.448522949218758e-277,True,R^2,1.0,intercept -50.0
+drop,Friedman,p95 latency across 6 correct strategies (15 blocks = buyers x trial),64.3333,1.540839183051798e-12,True,Kendall's W,0.8578,
+drop,Wilcoxon signed-rank (Holm),p95: serializable vs atomic,0.0,0.0003662109375,True,rank-biserial r,1.0,raw p 6.104e-05; median ratio 11.20
+drop,Wilcoxon signed-rank (Holm),p95: repeatable_read vs atomic,0.0,0.0003662109375,True,rank-biserial r,1.0,raw p 6.104e-05; median ratio 10.83
+drop,Wilcoxon signed-rank (Holm),p95: optimistic vs atomic,0.0,0.0003662109375,True,rank-biserial r,1.0,raw p 6.104e-05; median ratio 2.12
+drop,Wilcoxon signed-rank (Holm),p95: pessimistic vs atomic,50.0,0.5994873046875,False,rank-biserial r,0.1667,raw p 0.5995; median ratio 1.03
+drop,Wilcoxon signed-rank (Holm),p95: procedure vs atomic,18.0,0.0301513671875,True,rank-biserial r,0.7,raw p 0.01508; median ratio 1.58
+drop,Wilcoxon signed-rank (Holm),p95: serializable vs repeatable_read,11.0,0.01007080078125,True,rank-biserial r,0.8167,raw p 0.003357; median ratio 1.06
+drop,log-log OLS,"retries vs buyers, repeatable_read, 100–1,000 buyers",1.0717,1.5321567946876965e-05,True,R^2,0.8577,"95% CI [0.76, 1.38]"
+drop,log-log OLS,"retries vs buyers, repeatable_read, 100–2,000 buyers",1.0517,8.649772890890459e-08,True,R^2,0.8971,"95% CI [0.84, 1.27]"
+drop,log-log OLS,"retries vs buyers, serializable, 100–1,000 buyers",1.0547,7.591260371073814e-06,True,R^2,0.8761,"95% CI [0.78, 1.33]"
+drop,log-log OLS,"retries vs buyers, serializable, 100–2,000 buyers",1.1071,4.788926557212645e-09,True,R^2,0.9339,"95% CI [0.93, 1.28]"
+drop,log-log OLS,"retries vs buyers, optimistic, 100–1,000 buyers",0.4538,2.444172752071347e-09,True,R^2,0.975,"95% CI [0.40, 0.51]"
+drop,log-log OLS,"retries vs buyers, optimistic, 100–2,000 buyers",1.1524,0.00010716010924654119,True,R^2,0.6973,"95% CI [0.70, 1.61]"
+throughput,Two-way ANOVA on log10(orders/s),strategy,1532.0586,1.2941103922564456e-71,True,partial eta^2,0.9907,"df = (5, 72)"
+throughput,Two-way ANOVA on log10(orders/s),clients,1670.3557,5.933467801950897e-73,True,partial eta^2,0.9915,"df = (5, 72)"
+throughput,Two-way ANOVA on log10(orders/s),strategy × clients,167.2128,4.964466860524985e-54,True,partial eta^2,0.9831,"df = (25, 72)"
+throughput,Shapiro-Wilk,ANOVA residuals,0.9464,0.000273422493109756,True,,,
+throughput,"Brown-Forsythe (Levene, median)",equal variance across cells,0.9933,0.49572132865107665,False,,,
+throughput,Paired t-test on log ratio (Holm),procedure vs atomic,20.3712,1.329264127345178e-12,True,Cohen's d_z,4.8015,"geo-mean ratio 1.91 [1.78, 2.04]; Wilcoxon p 7.63e-06"
+throughput,Paired t-test on log ratio (Holm),atomic vs pessimistic,5.523,0.00014901907330403438,True,Cohen's d_z,1.3018,"geo-mean ratio 1.07 [1.04, 1.10]; Wilcoxon p 5.34e-05"
+throughput,Paired t-test on log ratio (Holm),atomic vs optimistic,6.3074,3.937456653294674e-05,True,Cohen's d_z,1.4867,"geo-mean ratio 1.45 [1.28, 1.63]; Wilcoxon p 7.63e-06"
+throughput,Paired t-test on log ratio (Holm),atomic vs serializable,3.6083,0.006508025029670137,True,Cohen's d_z,0.8505,"geo-mean ratio 2.01 [1.34, 3.02]; Wilcoxon p 2.29e-05"
+throughput,Paired t-test on log ratio (Holm),pessimistic vs serializable,3.3045,0.008378309758057062,True,Cohen's d_z,0.7789,"geo-mean ratio 1.88 [1.26, 2.80]; Wilcoxon p 0.00336"
+throughput,Paired t-test on log ratio (Holm),serializable vs repeatable_read,-1.8337,0.08426742543194965,False,Cohen's d_z,-0.4322,"geo-mean ratio 0.97 [0.93, 1.00]; Wilcoxon p 0.24"
+throughput,log-log OLS,"throughput vs clients, pessimistic",-0.1334,1.784163017401304e-07,True,R^2,0.8261,"95% CI [-0.166, -0.101]"
+throughput,log-log OLS,"throughput vs clients, optimistic",-0.3243,4.632738024183765e-10,True,R^2,0.9169,"95% CI [-0.376, -0.273]"
+throughput,log-log OLS,"throughput vs clients, atomic",-0.1323,2.601644144961029e-09,True,R^2,0.897,"95% CI [-0.156, -0.109]"
+throughput,log-log OLS,"throughput vs clients, procedure",-0.2233,8.495247357871444e-10,True,R^2,0.9104,"95% CI [-0.260, -0.186]"
+throughput,log-log OLS,"throughput vs clients, repeatable_read",-0.7249,8.169440384896872e-08,True,R^2,0.8421,"95% CI [-0.891, -0.559]"
+throughput,log-log OLS,"throughput vs clients, serializable",-0.7447,3.526998482993139e-08,True,R^2,0.8577,"95% CI [-0.905, -0.584]"
+deadlock,Fisher exact,runs with >=1 deadlock: random vs sorted order,,1.28934500757877e-08,True,difference in proportions,1.0,
+deadlock,Wilcoxon signed-rank,deadlocks: random vs sorted,0.0,0.0006516660806139112,True,rank-biserial r,1.0,
+deadlock,Wilcoxon signed-rank,orders/s: sorted vs random,0.0,6.103515625e-05,True,rank-biserial r,1.0,geo-mean ratio 50.3
+deadlock,Spearman correlation,deadlocks vs clients (random order),0.9837,4.455879364950613e-11,True,rho,0.9837,
+index,Friedman,median query time: none vs btree vs hash (5 queries as blocks),8.4,0.01499557682047766,True,Kendall's W,0.84,
+index,Wilcoxon signed-rank (exact),none vs btree,0.0,0.0625,False,geo-mean speed ratio,136.6535,
+index,Wilcoxon signed-rank (exact),none vs hash,1.0,0.125,False,geo-mean speed ratio,41.1402,
+index,Wilcoxon signed-rank (exact),hash vs btree,0.0,0.0625,False,geo-mean speed ratio,3.3217,
+crash,Fisher exact,inconsistent purchases after crash: autocommit vs one transaction,,0.0014170337988772747,True,difference in proportions,0.006,

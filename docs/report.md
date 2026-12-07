@@ -1,7 +1,7 @@
 ---
 title: "DropZone: Concurrency Control in a Limited-Release Sneaker Marketplace"
 subtitle: "CS157B Advanced Database Systems — Final Project Report"
-author: "[Member 1 name], [Member 2 name]"
+author: "Angelo Abellan, Noah Park"
 date: "December 2026"
 ---
 
@@ -254,7 +254,7 @@ Each query runs under `EXPLAIN (ANALYZE, BUFFERS)` for 25 random parameter value
 
 **H1 is confirmed, and it's worse than we expected.** Naive and Read Committed don't oversell by a few pairs: **every single buyer** got an order. With 2,000 buyers, 2,000 orders were created for 50 pairs, while the stock counter still read 47–49 "left." Almost every decrement was a lost update: nearly all buyers read the same stock value and wrote back the same "value − 1." The `CHECK (stock >= 0)` constraint never fired, because the application only ever wrote legal values like 49. **Wrapping the code in a Read Committed transaction changed nothing**, because a SELECT at Read Committed takes no lock and the UPDATE writes an absolute value computed from a stale read.
 
-All six other strategies sold **exactly 50** in every one of the 90 runs.
+None of the six other strategies ever sold **more than 50** in any of their 90 runs. FOR UPDATE, Optimistic, Atomic UPDATE and place_order() sold exactly 50 in all 60 of their runs. Repeatable Read and Serializable also sold exactly 50 up to 1,000 buyers, but at 2,000 buyers 5 of their 6 runs sold only 39 to 43 pairs, because buyers used up their 30 retries and gave up with stock still left (§7.3).
 
 ## 7.2 Isolation anomalies
 
@@ -287,7 +287,7 @@ This matches PostgreSQL's documented behaviour. PostgreSQL never allows dirty re
 | Atomic UPDATE | 0.42 s | 0.31 s | 0.56 s | 3.1 s |
 | place_order() | 0.69 s | 0.49 s | 1.09 s | 8.4 s |
 
-**H2 is confirmed.** Repeatable Read and Serializable never oversold, but they did it by aborting. To sell 50 pairs to 1,000 buyers they generated about **25,000 serialization failures**, roughly 500 aborted attempts per pair sold. Their p95 latency was **16× worse** than the atomic update's (8.9 s vs 0.56 s). At 2,000 buyers they collapsed: after 30 retries each, about 1,960 buyers gave up while **9–10 pairs were still unsold**. The shop turned customers away with stock on the shelf, a correctness-adjacent failure the textbook framing ("serializable is correct") hides. Under snapshot isolation, every transaction that read the hot row before the latest commit is doomed. With N concurrent buyers, one commit forces up to N − 1 retries, so the wasted work grows roughly with N².
+**H2 is confirmed.** Repeatable Read and Serializable never oversold, but they did it by aborting. To sell 50 pairs to 1,000 buyers they generated about **25,000 serialization failures**, roughly 500 aborted attempts per pair sold. Their p95 latency was **16× worse** than the atomic update's (8.9 s vs 0.56 s). At 2,000 buyers they collapsed: after 30 retries each, about 1,960 buyers gave up while **9–10 pairs were still unsold**. The shop turned customers away with stock on the shelf, a correctness-adjacent failure the textbook framing ("serializable is correct") hides. Under snapshot isolation, every transaction that read the hot row before the latest commit is doomed. With N concurrent buyers, each of the 50 commits forces up to N − 1 others to retry, so the total wasted work grows roughly linearly with N for a fixed-size drop (a log-log fit gives a slope of 1.05–1.11, Appendix A), and every one of those retries lands on the same hot row.
 
 Optimistic locking sits in between. Its retries are cheap below 1,000 buyers (a version mismatch is detected by a 0-row UPDATE rather than an abort), but at 2,000 buyers the retry storm also dominates. Optimistic concurrency control is designed for **low** contention, and a drop is the opposite.
 
@@ -396,7 +396,7 @@ Full plans for every query and configuration are in `results/plans/` (e.g. `Q2_l
 | Atomic conditional UPDATE | ✓ | none | good | best (client side) | **default choice** |
 | place_order() stored procedure | ✓ (+ limit, idempotency) | none | **best (≈ 2×)** | **best** | **production choice** |
 
-**Threats to validity.** The client and server shared one 4-core machine, so at 2,000 buyers there were about 2,000 PostgreSQL backends competing for 4 cores, and absolute times at that scale are inflated and noisy (trial-to-trial spread up to about 3×). We report medians and draw conclusions only from relative orderings, which held in every trial. With no network between client and server, lock hold times were shorter than in a real deployment. Real network latency would *widen* the race window and make the naive strategies oversell even more readily, while also helping the stored procedure, which saves round trips.
+**Threats to validity.** The client and server shared one 4-core machine, so at 2,000 buyers there were about 2,000 PostgreSQL backends competing for 4 cores, and absolute times at that scale are inflated and noisy (trial-to-trial spread up to about 3×). We report medians and draw conclusions only from relative orderings, which held in every trial. Formal significance tests for every hypothesis are in Appendix A, and the ethical issues and limits of this study are discussed in Appendix B. With no network between client and server, lock hold times were shorter than in a real deployment. Real network latency would *widen* the race window and make the naive strategies oversell even more readily, while also helping the stored procedure, which saves round trips.
 
 # 9. Lessons Learned
 
@@ -419,6 +419,74 @@ Full plans for every query and configuration are in `results/plans/` (e.g. `Q2_l
 * **Point-in-time recovery:** WAL archiving plus PITR, extending the crash test to media failure.
 * **Bot mitigation tables:** rate limits per user, device and IP, enforced inside `place_order()`.
 
-# Appendix: Reproduction and Team Contributions
+# Appendix A: Statistical Tests
+
+The tables in §7 report medians of 3 trials. To check that the differences are not trial-to-trial noise, we ran formal tests on the raw per-run results with `python -m dropzone.stats_tests`. It reads only the CSV and JSON files in `results/` and writes every test (43 in total) to `results/stats_tests.md` and `results/stats_tests.csv`. Below are the tests that matter for each hypothesis.
+
+**How we chose the tests.** Each (strategy, load) cell has only 3 runs, and latency and abort counts are heavily right-skewed (a p95 can jump from 3 s to 250 s between load levels). Load also has a huge effect of its own, so pooling runs from 100 and 2,000 buyers as if they were replicates would be wrong. We therefore treated each (load level, trial) pair as a **block** and compared strategies *within* blocks:
+
+* **Friedman test** (rank-based repeated-measures ANOVA) as the omnibus test for the drop experiment, with Kendall's W as the effect size.
+* **Wilcoxon signed-rank** for paired follow-ups, with the matched-pairs rank-biserial r as the effect size.
+* **Two-way ANOVA** (strategy × clients) on log10(throughput) for the sustained-throughput experiment, where the log scale makes the effects multiplicative. We checked residual normality (Shapiro-Wilk) and equal variances (Brown-Forsythe), and backed every pairwise t-test with a Wilcoxon test.
+* **Fisher's exact test** for yes/no outcomes (did a run oversell, did it deadlock), with a Clopper-Pearson interval when the observed count is zero.
+* For each family of pairwise comparisons we tested only the pairs that answer H1 to H4, not all 15 possible pairs, and adjusted the p-values with **Holm's method**. We use α = 0.05.
+
+*Table A1. Key tests (full output in `results/stats_tests.md`).*
+
+| Hyp. | Test | Result | p | Effect size |
+|------|----------------------------------------|---------------------|--------------|--------------|
+| H1 | Fisher exact: runs that oversold, read-then-write (naive, RC) vs the other 6 | 30/30 vs 0/90 | < 0.001 | risk difference 1.00 |
+| H1 | Clopper-Pearson 95% CI, oversell rate of the 6 correct strategies | 0/90 runs | — | rate ≤ 4.0% |
+| H1 | OLS: oversold = a + b·buyers (naive, RC) | b = 1.000, a = −50 | < 0.001 | R² = 1.000 |
+| H2 | Friedman: p95 latency across the 6 correct strategies (15 blocks) | χ²(5) = 64.3 | < 0.001 | W = 0.86 |
+| H2 | Wilcoxon: Serializable vs Atomic p95 | slower in 15/15 blocks, median 11.2× | < 0.001 (Holm) | r = 1.00 |
+| H2 | Wilcoxon: Repeatable Read vs Atomic p95 | slower in 15/15, median 10.8× | < 0.001 (Holm) | r = 1.00 |
+| H2 | Wilcoxon: Optimistic vs Atomic p95 | slower in 15/15, median 2.1× | < 0.001 (Holm) | r = 1.00 |
+| H3 | Wilcoxon: FOR UPDATE vs Atomic p95 | slower in 8/15, median 1.03× | 0.599 (Holm) | r = 0.17 |
+| H3 | Two-way ANOVA, log throughput: strategy | F(5, 72) = 1532 | < 0.001 | partial η² = 0.99 |
+| H3 | Two-way ANOVA: strategy × clients interaction | F(25, 72) = 167 | < 0.001 | partial η² = 0.98 |
+| H3 | Paired t on log ratio: place_order() / Atomic | 1.91× [1.78, 2.04] | < 0.001 (Holm) | Cohen's d = 4.8 |
+| H3 | Paired t: Atomic / FOR UPDATE | 1.07× [1.04, 1.10] | < 0.001 (Holm) | Cohen's d = 1.3 |
+| H3 | Paired t: Atomic / Serializable | 2.01× [1.34, 3.02] | 0.007 (Holm) | Cohen's d = 0.85 |
+| H3 | Paired t: Serializable / Repeatable Read | 0.97× [0.93, 1.00] | 0.084 (Holm) | Cohen's d = −0.43 |
+| — | Fisher exact: runs with a deadlock, random vs sorted lock order | 15/15 vs 0/15 | < 0.001 | risk difference 1.00 |
+| — | Wilcoxon: orders/s, sorted vs random lock order | 50× (geometric mean) | < 0.001 | r = 1.00 |
+| — | Friedman: query time, no index vs B+-tree vs hash (5 queries) | χ²(2) = 8.4 | 0.015 | W = 0.84 |
+| H4 | Fisher exact: purchases left inconsistent after SIGKILL, autocommit vs one transaction | 11/1,839 vs 0/1,534 | 0.001 | txn rate ≤ 0.24% |
+
+**Interpretation.**
+
+*H1 (overselling).* The split between the two read-then-write strategies and the other six is total: every one of their 30 runs oversold and none of the other 90 did. The regression of oversold pairs on buyers has slope exactly 1 and intercept exactly −50, meaning every buyer beyond the 50th got an order. This is not noise, it is a deterministic bug. Since we saw zero oversells in 90 runs of the correct strategies, we can't prove their oversell rate is zero, but the Clopper-Pearson interval bounds it at 4% per run at most; the design argument in §7.1 (the check is inside the UPDATE) is what actually rules it out.
+
+*H2 (cost of strong isolation).* The Friedman test shows the six correct strategies differ strongly in p95 latency (W = 0.86 means the blocks agree closely on the ranking). Serializable and Repeatable Read were slower than the atomic UPDATE in **all 15** blocks, by a median factor of about 11, with the largest effect size possible (r = 1.0). Serializable was also slightly but consistently slower than Repeatable Read in the drop (median 1.06×, p = 0.010), which fits SSI doing extra dependency tracking on top of snapshot isolation. However, the same pair was *not* significantly different in sustained throughput (p = 0.084, CI includes 1.0), so we treat them as practically equivalent on a single hot row. A log-log fit of total retries on buyers gave slopes of 1.05–1.11 (95% CI roughly 0.8–1.3) for both isolation levels, so wasted work grew about linearly with the number of buyers. Total retries are roughly "50 commits × N buyers," so a bigger drop would scale them further.
+
+*H3 (locking and atomic UPDATE).* The two-way ANOVA confirms that strategy matters (partial η² = 0.99) and that **how much it matters depends on concurrency** (significant interaction): the strategies start close together at 4 clients and fan out as clients grow. The stored procedure's throughput advantage is the most precisely measured effect in the project, 1.91× the client-side atomic UPDATE with a 95% CI of [1.78, 2.04], so "about 2×" in §7.4 is supported. Atomic UPDATE beats FOR UPDATE on throughput by a small but reliable 7%, while their drop latencies were statistically indistinguishable (p = 0.60). For practical purposes, the two are tied, which matches §8. The ANOVA residuals were not perfectly normal (Shapiro-Wilk p < 0.001), but variances were equal (Brown-Forsythe p = 0.50) and the design is balanced, which is when the F-test is most robust. Every pairwise conclusion was the same under the rank-based Wilcoxon test.
+
+*Deadlocks, indexing and recovery.* Random lock order deadlocked in 15 of 15 runs and sorted order in 0 of 15; sorting also raised throughput by a geometric-mean factor of 50. For indexing, the Friedman test shows the three configurations differ (p = 0.015), but with only 5 queries the smallest possible two-sided Wilcoxon p-value is 0.0625, so no pairwise index comparison can reach significance even though B+-tree beat no index on 5 of 5 queries (137× on average). We report this honestly as a sample-size limit of that experiment rather than a lack of effect. For crash recovery, 11 of 1,839 autocommit purchases were left half-written versus 0 of 1,534 in transaction mode (p = 0.001), but this is one crash per mode, so it shows the difference isn't a fluke of a few purchases, not that it would hold for every crash timing.
+
+**Caveats.** Three trials per cell is small. Our p-values are near the floor that n = 15 or 18 paired blocks can produce, which means the tests confirm the *direction* of each effect but say little beyond that. The confidence intervals and effect sizes are the more informative numbers. All runs came from one machine, so the tests show the differences are reliable *on this setup*. They do not show the same magnitudes would appear on other hardware (Appendix B).
+
+# Appendix B: Ethics, Bias and Limitations
+
+**Correct is not the same as fair.** Our project treats a drop as "correct" when exactly 50 pairs are sold and nothing is half-written. That says nothing about *who* gets the 50 pairs. With FOR UPDATE, the atomic UPDATE and `place_order()`, waiting buyers queue for the row lock, and PostgreSQL grants it roughly in arrival order. So the winners are whoever reaches the database first, which in a real drop means scripts running on servers close to the retailer, not people tapping a phone on a slow connection. Our load tester releases every buyer at the same instant with a barrier and zero think time, which is exactly how a bot behaves. In other words, the scenario we optimized for is the bot's scenario. Making the database faster and more correct does not make the drop fairer. If anything, a fast correct system lets an automated buyer convert its speed advantage into pairs even more reliably. Under Serializable, Repeatable Read and optimistic locking the winner is closer to random (whoever happens to retry at the right moment), but at 2,000 buyers the two isolation levels also turned about 1,960 buyers away while 7 to 11 pairs were still unsold. That is a real harm to customers, even though no constraint was broken.
+
+**What the database can and can't do about bots.** `place_order()` enforces a per-user limit and blocks the "double-tap" write skew (§7.2), but the limit is per *account*. Someone with 500 accounts still gets 500 pairs, and our synthetic users are all unverified, cheap accounts. Real fairness measures such as raffles instead of first-come-first-served, a virtual waiting room that randomizes queue position, account verification, and per-device or per-payment-card limits (§10) are product and policy decisions that sit in front of the database. Each one has its own trade-off. Verification and device fingerprinting reduce bots but also collect more personal data and can exclude people without a smartphone, a credit card, or a stable address. We think a responsible design would publish its rules (raffle vs first-come) so buyers know what they are competing in.
+
+**Our own tooling is dual-use.** `loadtest.py` and `botwar.py` are, functionally, a bot that fires 2,000 synchronized purchase requests. We only ever ran them against our own local PostgreSQL instance. Pointing them at a real retailer would be abusive (and likely against its terms of service), and nothing in this repository should be used that way.
+
+**Data and privacy.** All data is synthetic, generated with a fixed seed. Usernames are `user000001` and so on, and emails use the reserved `example.com` domain, so there is no real personal information anywhere in the project. A real deployment would store purchase histories, addresses and payment records, which are personal data, and the `audit_log` table we built for correctness would also be a detailed record of each customer's behavior. That would need access controls, a retention limit and, depending on jurisdiction, compliance with privacy law.
+
+**Bias and limits in our measurements.**
+
+* *Synthetic workload.* Every simulated buyer is identical: same code path, same quantity, no think time, no network latency, no abandoned carts. Real traffic mixes humans and bots, and real network delays widen the race window. We expect real latency to make the naive strategies oversell even more and to help the stored procedure (fewer round trips), but we did not measure this.
+* *One machine.* Client and server shared 4 vCPUs. At 2,000 buyers there were about 2,000 PostgreSQL backend processes competing for 4 cores, so absolute times at the high end are inflated, and trial-to-trial spread reached about 3×. Our statistical tests (Appendix A) show the *orderings* are reliable on this setup. They cannot tell us that the magnitudes carry over to other hardware, a managed cloud database, or a connection-pooled deployment.
+* *One database system.* Everything was measured on PostgreSQL 16. Its Repeatable Read is snapshot isolation, and its Serializable is SSI. In MySQL/InnoDB or SQL Server these levels are implemented differently (for example with gap locks or lock-based serializability), so the large cost of strong isolation we found may look different there.
+* *Small samples.* Three trials per configuration, one crash per mode, and five benchmark queries. The indexing comparisons in particular cannot reach significance pair by pair (Appendix A).
+* *Our own choices.* We chose the workload parameters (50 pairs, 100–2,000 buyers, 30 retries before a buyer gives up) and they influence the results. A larger retry budget would make Serializable sell out at 2,000 buyers but take even longer. Data generation uses a Zipf-like popularity distribution that we picked to look realistic, not one fitted to real sales data.
+* *An earlier artifact.* Before we added `VACUUM` between runs, the third 2,000-buyer trial of the drop experiment was slower for every strategy because of dead row versions on the hot row (§6). We kept that data and use medians and rank-based tests, which limit its influence, but it is a known source of bias in that one load level.
+
+**Generalizability.** The design lessons we are confident about are qualitative and match database theory: put the check inside the write, avoid aborting hot transactions, acquire locks in a canonical order, and make the transaction the whole business operation. The specific numbers (2× for the stored procedure, 11× p95 for Serializable) belong to this workload on this machine and should be treated as illustrations, not general constants.
+
+# Appendix C: Reproduction and Team Contributions
 
 Every number in this report can be regenerated with `docker compose up -d && bash scripts/run_all.sh` (see `README.md`). Hardware: 4 vCPU, 15 GB RAM, Linux, PostgreSQL 16.15, Python 3.13, psycopg2 2.9. Member responsibilities are in `docs/CONTRIBUTIONS.md`.
